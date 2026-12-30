@@ -1,0 +1,25 @@
+name: Validate monitoring configuration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Initialize local example configuration
+        run: ./scripts/init.sh
+
+      - name: Validate Compose, Prometheus and Alertmanager configuration
+        run: ./scripts/validate.sh

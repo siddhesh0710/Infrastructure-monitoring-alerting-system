@@ -1,0 +1,63 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    project: on-prem-infrastructure-monitoring
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - alertmanager:9093
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets:
+          - prometheus:9090
+
+  # Replace these example IP addresses with the private IP addresses of your Linux servers.
+  - job_name: linux-servers
+    static_configs:
+      - targets:
+          - 192.168.1.10:9100
+          - 192.168.1.11:9100
+        labels:
+          environment: on-prem
+          os: linux
+
+  # Replace these example IP addresses with the private IP addresses of your Windows servers.
+  - job_name: windows-servers
+    static_configs:
+      - targets:
+          - 192.168.1.20:9182
+          - 192.168.1.21:9182
+        labels:
+          environment: on-prem
+          os: windows
+
+  - job_name: blackbox-exporter
+    static_configs:
+      - targets:
+          - blackbox-exporter:9115
+
+  # Blackbox uses the multi-target exporter pattern: Prometheus calls /probe
+  # on Blackbox Exporter and passes each website URL through the target parameter.
+  - job_name: website-probes
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+          - https://example.com
+          - https://www.wikipedia.org
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115

@@ -1,0 +1,67 @@
+groups:
+  - name: windows-infrastructure
+    rules:
+      - alert: WindowsTargetDown
+        expr: up{job="windows-servers"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          platform: windows
+        annotations:
+          summary: "Windows exporter is unreachable: {{ $labels.instance }}"
+          description: "Prometheus has been unable to scrape {{ $labels.instance }} for more than 2 minutes. Check the Windows Exporter service and firewall."
+
+      - alert: WindowsHighCPU
+        expr: |
+          100 * (1 - avg by (instance) (
+            rate(windows_cpu_time_seconds_total{job="windows-servers", mode="idle"}[5m])
+          )) > 85
+        for: 10m
+        labels:
+          severity: warning
+          platform: windows
+        annotations:
+          summary: "High CPU on {{ $labels.instance }}"
+          description: "Windows CPU utilization has remained above 85% for 10 minutes. Current value: {{ $value | humanize }}%."
+
+      - alert: WindowsHighMemory
+        expr: |
+          100 * (1 - (
+            windows_memory_available_bytes{job="windows-servers"}
+            /
+            windows_memory_physical_total_bytes{job="windows-servers"}
+          )) > 90
+        for: 10m
+        labels:
+          severity: warning
+          platform: windows
+        annotations:
+          summary: "High memory utilization on {{ $labels.instance }}"
+          description: "Windows memory utilization has remained above 90% for 10 minutes. Current value: {{ $value | humanize }}%."
+
+      - alert: WindowsHighDiskUsage
+        expr: |
+          100 * (1 - (
+            windows_logical_disk_free_bytes{job="windows-servers", volume!~"HarddiskVolume.*"}
+            /
+            windows_logical_disk_size_bytes{job="windows-servers", volume!~"HarddiskVolume.*"}
+          )) > 85
+        for: 10m
+        labels:
+          severity: warning
+          platform: windows
+        annotations:
+          summary: "High disk usage on {{ $labels.instance }} ({{ $labels.volume }})"
+          description: "Windows volume usage has remained above 85% for 10 minutes. Current value: {{ $value | humanize }}%."
+
+      # Change the service names in the regex to match services important in your environment.
+      # Use the Windows service name, not its display name.
+      - alert: WindowsImportantServiceStopped
+        expr: windows_service_state{job="windows-servers", service=~"EventLog|LanmanServer", state="running"} == 0
+        for: 3m
+        labels:
+          severity: critical
+          platform: windows
+        annotations:
+          summary: "Important Windows service stopped: {{ $labels.service }}"
+          description: "Service {{ $labels.service }} on {{ $labels.instance }} has not been running for 3 minutes."

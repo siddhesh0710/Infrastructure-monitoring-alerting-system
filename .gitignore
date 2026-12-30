@@ -1,0 +1,21 @@
+# Local secrets and runtime configuration
+.env
+alertmanager/alertmanager.yml
+secrets/
+*.secret
+*.password
+
+# Local data and backups
+backups/
+*.tar.gz
+*.tgz
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Temporary files
+*.log
+*.tmp

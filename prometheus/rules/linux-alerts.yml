@@ -1,0 +1,55 @@
+groups:
+  - name: linux-infrastructure
+    rules:
+      - alert: LinuxTargetDown
+        expr: up{job="linux-servers"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          platform: linux
+        annotations:
+          summary: "Linux exporter is unreachable: {{ $labels.instance }}"
+          description: "Prometheus has been unable to scrape {{ $labels.instance }} for more than 2 minutes. Check Node Exporter, network routing and firewall rules."
+
+      - alert: LinuxHighCPU
+        expr: |
+          100 * (1 - avg by (instance) (
+            rate(node_cpu_seconds_total{job="linux-servers", mode="idle"}[5m])
+          )) > 85
+        for: 10m
+        labels:
+          severity: warning
+          platform: linux
+        annotations:
+          summary: "High CPU on {{ $labels.instance }}"
+          description: "CPU utilization has remained above 85% for 10 minutes. Current value: {{ $value | humanize }}%."
+
+      - alert: LinuxHighMemory
+        expr: |
+          100 * (1 - (
+            node_memory_MemAvailable_bytes{job="linux-servers"}
+            /
+            node_memory_MemTotal_bytes{job="linux-servers"}
+          )) > 90
+        for: 10m
+        labels:
+          severity: warning
+          platform: linux
+        annotations:
+          summary: "High memory utilization on {{ $labels.instance }}"
+          description: "Memory utilization has remained above 90% for 10 minutes. Current value: {{ $value | humanize }}%."
+
+      - alert: LinuxHighDiskUsage
+        expr: |
+          100 * (1 - (
+            node_filesystem_avail_bytes{job="linux-servers", fstype!~"tmpfs|overlay|squashfs|nsfs", mountpoint!~"/run.*|/var/lib/docker.*"}
+            /
+            node_filesystem_size_bytes{job="linux-servers", fstype!~"tmpfs|overlay|squashfs|nsfs", mountpoint!~"/run.*|/var/lib/docker.*"}
+          )) > 85
+        for: 10m
+        labels:
+          severity: warning
+          platform: linux
+        annotations:
+          summary: "High disk usage on {{ $labels.instance }} ({{ $labels.mountpoint }})"
+          description: "Filesystem usage has remained above 85% for 10 minutes. Current value: {{ $value | humanize }}%."

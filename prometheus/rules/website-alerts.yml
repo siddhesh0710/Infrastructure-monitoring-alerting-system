@@ -1,0 +1,32 @@
+groups:
+  - name: website-and-tls-monitoring
+    rules:
+      - alert: WebsiteProbeFailed
+        expr: probe_success{job="website-probes"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          component: website
+        annotations:
+          summary: "Website is unreachable: {{ $labels.instance }}"
+          description: "Blackbox Exporter has failed to complete a successful HTTP/HTTPS probe for 2 minutes."
+
+      - alert: WebsiteResponseSlow
+        expr: probe_duration_seconds{job="website-probes"} > 3
+        for: 5m
+        labels:
+          severity: warning
+          component: website
+        annotations:
+          summary: "Website response is slow: {{ $labels.instance }}"
+          description: "The HTTP/HTTPS probe has taken more than 3 seconds for 5 minutes. Current value: {{ $value }} seconds."
+
+      - alert: SSLCertificateExpiringSoon
+        expr: (probe_ssl_earliest_cert_expiry{job="website-probes"} - time()) / 86400 < 30
+        for: 10m
+        labels:
+          severity: warning
+          component: tls
+        annotations:
+          summary: "SSL certificate expires soon: {{ $labels.instance }}"
+          description: "The earliest certificate in the TLS chain expires in fewer than 30 days. Remaining days: {{ $value | humanize }}."
