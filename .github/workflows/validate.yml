@@ -14,12 +14,13 @@ jobs:
   validate:
     timeout-minutes: 15
     runs-on: ubuntu-latest
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
       - name: Initialize local example configuration
-        run: ./scripts/init.sh
+        run: bash ./scripts/init.sh
 
       - name: Validate Compose, Prometheus and Alertmanager configuration
-        run: ./scripts/validate.sh
+        run: bash ./scripts/validate.sh
